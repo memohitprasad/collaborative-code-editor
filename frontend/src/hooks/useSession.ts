@@ -1,3 +1,4 @@
+import type { Thread } from './useReviews'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyUpdate, Doc, encodeStateAsUpdate } from 'yjs'
 import type { ChatMessage, Language } from '../types'
@@ -18,6 +19,9 @@ export function useSession(code: string) {
   const current = useRef('')
   current.current = file?.id
   useEffect(()=>{ setCursors(new Map()) },[file?.id])
+  const [threads,setThreads] = useState<Thread[]>([])
+  const [reviewName,setReviewName] = useState('')
+  const [recipients,setRecipients] = useState<string[]>([])
   const [names, setNames] = useState<string[]>([])
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [cursors, setCursors] = useState(new Map<string, number>())
@@ -75,6 +79,8 @@ export function useSession(code: string) {
         switch (msg.type) {
           case 'welcome':
             setInstalled(msg.installed)
+            setThreads(msg.reviews ?? [])
+            setReviewName(msg.reviewName)
             setUsername(msg.name)
             setFiles(msg.files)
             setRole(msg.role)
@@ -84,7 +90,15 @@ export function useSession(code: string) {
             setRole(msg.role)
             canEdit = msg.role !== 'viewer'
             break
-          case 'files': setFiles(msg.files); break
+          case 'files':
+            setFiles(msg.files)
+            setThreads(prev=>prev.filter(t=>msg.files.some((f:ProjectFile)=>f.id===t.file)))
+            break
+          case 'review':
+            setThreads(prev=>[msg.thread,...prev.filter(t=>t.id!==msg.thread.id && t.id!==msg.removed)])
+            break
+          case 'recipients': setRecipients(msg.names); break
+          case 'review-error': setNotice(msg.message); break
           case 'select': select(msg.id); break
           case 'notice': setNotice(msg.message); break
           case 'chat': setMessages(prev => [...prev.slice(-199), msg]); break
@@ -122,5 +136,5 @@ export function useSession(code: string) {
   }, [code, doc])
 
   const users = names.map(username => ({ username, color: getUserColor(username) }))
-  return { installed, events:events.current, connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
+  return { threads, reviewName, recipients, installed, events:events.current, connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
 }

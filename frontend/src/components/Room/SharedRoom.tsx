@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Video, History, Sparkles, X, PhoneOff } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { ReviewPanel } from './ReviewPanel'
+import { useReviews } from '../../hooks/useReviews'
+import { MessageSquareCode, Video, History, Sparkles, X, PhoneOff } from 'lucide-react'
 import { useCall } from '../../hooks/useCall'
 import { useAssistant } from '../../hooks/useAssistant'
 import { Assistant } from './Assistant'
@@ -24,6 +26,15 @@ export default function SharedRoom({ code }: { code: string }) {
   const session = useSession(room?.roomCode || '')
   const { run, result, running } = useLocalRun()
   const [panel,setPanel]=useState('')
+  const review = useReviews(session,panel==='Review')
+  const { setFilter, expand, startThread } = review
+  const showThread = useCallback((id?:string)=>{
+    setFilter('Open')
+    expand(id || '')
+    setPanel('Review')
+    setPeople(false)
+    if (!id) startThread()
+  },[setFilter,expand,startThread])
   const [timeline,showTimeline]=useState(false)
   const call=useCall(session)
   const ai=useAssistant(session.messages,session.username,session.connected)
@@ -63,6 +74,11 @@ export default function SharedRoom({ code }: { code: string }) {
       {call.id && <button aria-label="Hang up" className="text-editor-red" onClick={call.leave}><PhoneOff size={16}/></button>}
       <button onClick={()=>showTimeline(true)} disabled={!connected}><History size={16}/>Timeline</button>
       <button aria-pressed={panel==='Assistant'} onClick={()=>toggle('Assistant')} disabled={!connected}><Sparkles size={16}/>Assistant</button>
+      <button aria-label="Review" aria-pressed={panel==='Review'} onClick={()=>toggle('Review')} disabled={!connected}>
+        <MessageSquareCode size={16}/>Review
+        {review.open.length>0 && <span className="review-count">{review.open.length}</span>}
+        {review.mine.length>0 && <span className="text-editor-green">{review.mine.length} for you</span>}
+      </button>
       <span className="ml-auto hidden sm:inline muted text-xs">{connected?'Recent edits saved in timeline':'Offline · changes pending'}</span>
     </div>
     {timeline && <Timeline key={file.id} file={file} code={code} close={()=>showTimeline(false)}/>}
@@ -83,7 +99,7 @@ export default function SharedRoom({ code }: { code: string }) {
           {session.files.map(f=><button className="tab" key={f.id} aria-pressed={f.id===file.id} onClick={()=>session.select(f.id)}>{f.path}</button>)}
         </div>
         <Suspense fallback={<div className="m-auto"><LoadingSpinner message="Loading editor…" /></div>}>
-          <Editor key={file.id} doc={doc} fileId={file.id} readOnly={role==='viewer' || !!session.error} language={language} cursors={session.cursors} onCursor={session.onCursor} />
+          <Editor review={review} showThread={showThread} key={file.id} doc={doc} fileId={file.id} readOnly={role==='viewer' || !!session.error} language={language} cursors={session.cursors} onCursor={session.onCursor} />
         </Suspense>
         {output && <OutputPanel running={running} result={result} onClose={() => setOutput(false)} />}
       </div>
@@ -94,6 +110,9 @@ export default function SharedRoom({ code }: { code: string }) {
         </div>
         <div className={panel==='Call'?'dock-content':'hidden'}><CallPanel call={call}/></div>
         <div className={panel==='Assistant'?'dock-content':'hidden'}><Assistant ai={ai} session={session} shared={()=>setPanel('Chat')}/></div>
+        {(panel==='Review' || review.draft) && <div className={panel==='Review'?'dock-content':'hidden'}>
+          <ReviewPanel session={session} review={review} close={()=>setPanel('')}/>
+        </div>}
         {panel==='Chat' && <div className="flex-1 min-h-0"><ChatPanel ai={ai} setup={()=>setPanel('Assistant')} messages={session.messages} username={username} onSendMessage={message=>send({type:'chat',message})}/></div>}
       </aside>}
     </div>

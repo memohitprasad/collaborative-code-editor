@@ -31,6 +31,18 @@ Role changes apply to open sessions. Revoking access disconnects the user. Copie
 
 ## Room tools
 
+### Team review
+
+1. Select code or put the cursor on a nonempty line. Right-click **Start review**, press **Ctrl+Alt+M** (**Cmd+Option+M** on Mac), or open **Review → New thread**.
+2. Add a comment. Optionally enable **Suggest an edit** and change the replacement text. An empty replacement proposes deletion. Use **Hand off** to choose a teammate, then **Post review**. Everyone with room access can see the discussion and quoted code.
+3. **Open** lists outstanding threads across files. **Mine** shows open assignments for you. Click a file and line to jump there, or click the colored mark beside a line to open its thread. Expand a thread to reply or compare the original with a suggestion.
+4. Editors and owners can reassign, resolve, reopen a resolved discussion or confirm a suggestion. Viewers can start threads, propose changes and reply. Applying a suggestion edits the shared file immediately, records a timeline revision and closes the thread. Applied changes cannot be applied a second time. To reverse one, edit the live file.
+5. Comments move as surrounding code changes. If the selected text changes, the server blocks the outdated suggestion. Resolve it and create a fresh one. Check **Closed** for earlier discussions.
+
+Private rooms list member usernames for assignment, including offline members. On the home page, **My private rooms** shows how many reviews await you when you load the list. Open rooms use current participant names, which can be reused. Assignments are visible in the app. No email is sent.
+
+Reviews persist in SQLite. Renaming a file keeps its reviews and deleting it removes them. Earlier code can remain visible in a thread after an edit. Each room retains 80 threads with up to 12 replies each. At the limit, a new thread replaces the oldest closed thread by creation date. If all are open, resolve one first. Comments and replies allow 700 characters each. Selections and replacements allow 1,500 each.
+
 ### Calls
 
 Click **Call** and choose audio or video. Allow the microphone and, for video, the camera. Mute or switch video in the call panel. Closing the panel keeps the call running. **Leave call** or the hang-up icon ends it. Up to six participants can join. Media travels over peer connections. The app stores no recordings. Calls can expose network addresses to other participants.
@@ -108,7 +120,7 @@ Pass through WebSocket upgrades on `/ws/` and allow idle times above 25 seconds.
 ## Verify and maintain
 
 - Open the deployed HTTPS URL in two separate browsers. Create a room, copy its link and join. Confirm both participants appear, edits arrive in both directions and chat works. Refresh to check persistence.
-- Back up the SQLite database with SQLite's online backup command or stop the server and copy the entire data directory, including any WAL files. Retain the volume when updating. Rooms remain stored until an operator removes them. Chat and cursors are transient.
+- Back up the SQLite database with SQLite's online backup command or stop the server and copy the entire data directory, including any WAL files. Retain the volume when updating. Rooms remain stored until an operator removes them. Review threads and handoffs persist. Chat and cursors are transient.
 - Registration is open. Use this release for trusted teams. Passwords use salted scrypt hashes. Sessions expire after seven days. Signing out invalidates the current session. The SQLite volume contains accounts, hashed session tokens, permissions and source code. Keep it out of public directories and deployment archives.
 - The sign-in and signup routes share a 30-request per minute limit per connecting IP address. Behind a proxy this may be the proxy address for all users. Configure per-client limiting at the edge.
 - The server supports 2–20 simultaneous participants per room and up to 200 sockets total. There is a global limit of 60 new rooms per minute. Actual capacity depends on document size, hardware and editing activity. Each room holds up to 32 files, each limited to 262,144 UTF-16 units, with a 1 MiB Yjs snapshot limit across the project and a cap of 256 tracked file IDs including deleted files. History counts toward this size. Download your file before moving to a fresh room if you hit the limit.

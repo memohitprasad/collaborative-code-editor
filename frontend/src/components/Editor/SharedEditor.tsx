@@ -1,3 +1,4 @@
+import type { useReviews } from '../../hooks/useReviews'
 import { useEffect, useRef } from 'react'
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
 import 'monaco-editor/esm/vs/editor/editor.all.js'
@@ -36,6 +37,8 @@ for (const {id, colors:[bg,accent,keyword,string]} of themes) {
 self.MonacoEnvironment = { getWorker: () => new Worker() }
 
 interface Props {
+  review: ReturnType<typeof useReviews>
+  showThread:(id?:string)=>void
   fileId: string
   readOnly: boolean
   doc: Doc
@@ -44,7 +47,7 @@ interface Props {
   onCursor: (offset: number) => void
 }
 
-export default function SharedEditor({ doc, fileId, readOnly, language, cursors, onCursor }: Props) {
+export default function SharedEditor({ review, showThread, doc, fileId, readOnly, language, cursors, onCursor }: Props) {
   const {palette} = useWorkspace()
   const container = useRef<HTMLDivElement>(null)
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>()
@@ -74,6 +77,56 @@ export default function SharedEditor({ doc, fileId, readOnly, language, cursors,
       model.dispose()
     }
   }, [doc, onCursor, fileId])
+
+  useEffect(()=>{
+    const instance = editor.current!
+    const model = instance.getModel()!
+    review.read.current = () => {
+      const sel = instance.getSelection()
+      if (!sel) return
+      const range = sel.isEmpty() ? new monaco.Range(sel.startLineNumber,1,
+        sel.startLineNumber,model.getLineMaxColumn(sel.startLineNumber)) : sel
+      return {file:fileId,start:model.getOffsetAt(range.getStartPosition()),end:model.getOffsetAt(range.getEndPosition())}
+    }
+    return ()=>{ review.read.current = undefined }
+  },[fileId,review.read])
+  useEffect(()=>{
+    const instance = editor.current!
+    const action = instance.addAction({
+      id:'codecollab.new-review', label:'Start review', contextMenuGroupId:'navigation',
+      keybindings:[monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyM],
+      run:()=>showThread(),
+    })
+    return ()=>action.dispose()
+  },[showThread,fileId])
+  useEffect(()=>{
+    const instance = editor.current!
+    const model = instance.getModel()!
+    const marks = review.open.flatMap(({t,loc,current})=>{
+      if (!loc || loc.file !== fileId || !current) return []
+      const range = monaco.Range.fromPositions(model.getPositionAt(loc.start),model.getPositionAt(loc.end))
+      return [{id:t.id,range,options:{inlineClassName:'review-highlight',linesDecorationsClassName:'review-pin'}}]
+    })
+    const collection = instance.createDecorationsCollection(marks)
+    const listener = instance.onMouseDown(e=>{
+      if (e.target.type !== monaco.editor.MouseTargetType.GUTTER_LINE_DECORATIONS) return
+      const line = e.target.position.lineNumber
+      const hit = marks.find(m=>m.range.startLineNumber<=line && m.range.endLineNumber>=line)
+      if (hit) showThread(hit.id)
+    })
+    return ()=>{listener.dispose(); if (instance.getModel()) collection.clear()}
+  },[review.open,showThread,fileId])
+  useEffect(()=>{
+    const loc = review.target
+    if (!loc || loc.file !== fileId) return
+    const instance = editor.current!
+    const model = instance.getModel()!
+    const range = monaco.Range.fromPositions(model.getPositionAt(loc.start),model.getPositionAt(loc.end))
+    instance.setSelection(range)
+    instance.revealRangeInCenter(range)
+    instance.focus()
+    review.jump(undefined)
+  },[fileId,review.target,review.jump])
 
   useEffect(()=>{ monaco.editor.setTheme('cc-'+palette) },[palette])
   useEffect(()=>{ editor.current?.updateOptions({readOnly}) },[readOnly])

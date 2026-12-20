@@ -17,6 +17,10 @@ Register to create private rooms and add teammates as editors or viewers. The pa
 
 **[Read the deployment guide](DEPLOY.md)** for persistent storage, HTTPS, team access, limits and browser tests. Use the root Dockerfile or `docker compose -f compose.standalone.yml up -d --build`.
 
+## Phase 3 team review
+
+Select code and press **Ctrl+Alt+M** or choose **Review → New thread**. Leave a comment, suggest a replacement or hand the thread to a teammate. In private rooms, offline teammates can find their assignments under **My private rooms**. Editors can review changes before applying them to everyone's copy. [Read the review guide](DEPLOY.md#team-review).
+
 ## Phase 2 room tools
 
 Use **Call** to join with audio or video, **Timeline** to replay saved edits, and **Assistant** to choose a local model, MCP tool or chat endpoint. AI is off until you allow a connection. You can optionally include the current file and share a reply in chat. After connecting, select a target language in **Chat** to translate new incoming messages.

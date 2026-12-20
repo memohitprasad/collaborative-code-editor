@@ -87,8 +87,11 @@ export function configureAccounts(app, db, wss, origin) {
   app.get('/api/v1/rooms', (req, res) => {
     const account = user(req)
     if (!account) return res.json([])
-    res.json(db.prepare(`SELECT roomCode, name, role FROM rooms JOIN members USING(roomCode)
-      WHERE account=? ORDER BY createdAt DESC`).all(account.id))
+    res.json(db.prepare(`SELECT roomCode, name, role,
+      (SELECT count(*) FROM reviews WHERE room=rooms.roomCode AND closed=0
+        AND json_extract(body,'$.assignee')=?) AS assigned
+      FROM rooms JOIN members USING(roomCode)
+      WHERE account=? ORDER BY createdAt DESC`).all('@'+account.username, account.id))
   })
 
   function roleFor(code, account) {

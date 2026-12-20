@@ -126,7 +126,7 @@ export function Preferences() {
 
 export function MyRooms() {
   const {account,open} = useWorkspace()
-  const [rooms,setRooms] = useState<{name:string;roomCode:string;role:string}[]>([])
+  const [rooms,setRooms] = useState<{name:string;roomCode:string;role:string;assigned:number}[]>([])
   useEffect(()=>{
     if(account) request<typeof rooms>('rooms').then(setRooms).catch(()=>setRooms([]))
   },[account])
@@ -138,6 +138,7 @@ export function MyRooms() {
     <h2 className="font-semibold mb-3">My private rooms</h2>
     {rooms.map(room=><Link key={room.roomCode} className="room-link" to={'/room/'+room.roomCode}>
       <FolderClosed size={16}/><span className="truncate">{room.name}</span>
+      {room.assigned>0 && <span className="review-count whitespace-nowrap">{room.assigned} {room.assigned===1?'review':'reviews'} for you</span>}
       <span className="ml-auto muted capitalize">{room.role}</span>
     </Link>)}
   </section>

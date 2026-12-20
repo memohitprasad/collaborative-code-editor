@@ -88,3 +88,24 @@ button:focus-visible,a:focus-visible,.modal :is(input,select):focus {outline:2px
 .call-avatar {display:grid;place-items:center;font-size:18px;color:var(--accent)}
 .call-name {position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:4px;border-radius:5px;background:#101824cc;color:white;font-size:12px;max-width:92%;padding:4px 7px}
 @media (max-width:960px){.studio-dock {position:absolute;inset:0 0 0 auto}}
+
+.review-highlight {background:color-mix(in srgb,var(--warning) 12%,transparent);border-bottom:1px dotted var(--warning)}
+.review-pin {border-left:3px solid var(--warning);cursor:pointer}
+.review-count {padding:0 6px;border-radius:10px;background:var(--edge);color:var(--ink);font-size:12px}
+.review-panel {padding:12px;font-size:13px;overflow-wrap:anywhere}
+.review-tabs {display:flex;gap:8px;margin:12px 0;border-bottom:1px solid var(--edge)}
+.review-tabs button {flex:1;padding:8px 0;color:var(--sub);border-bottom:2px solid transparent}
+.review-tabs button[aria-pressed=true] {color:var(--accent);border-color:currentColor}
+.review-card {padding:12px;background:var(--bg);border-radius:9px;border:1px solid var(--edge);margin-bottom:10px}
+.review-card:focus-within {border-color:var(--accent)}
+.review-card textarea,.review-assignee select {padding:7px 9px;border-radius:6px;background:var(--panel);border:1px solid var(--edge);width:100%;min-width:0}
+.review-card textarea {display:block;resize:vertical}
+.review-card .primary {font-size:13px;padding:7px 10px}
+.review-card p,.review-card pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.review-card pre {font:12px/1.6 Consolas,monospace;padding:8px;max-height:150px;overflow:auto;border-left:2px solid var(--sub);background:var(--panel)}
+.review-card .removed {border-color:var(--error);background:color-mix(in srgb,var(--error) 10%,transparent)}
+.review-card .added {border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,transparent)}
+.review-assignee {display:flex;align-items:center;gap:6px;color:var(--sub);white-space:nowrap}
+.review-assignee select {flex:1;color:var(--ink)}
+.review-reply {padding-left:9px;border-left:2px solid var(--edge)}
+@media(max-width:480px){.studio-bar {padding:4px;gap:1px}.studio-bar button {font-size:12px;gap:4px;padding:5px}}
