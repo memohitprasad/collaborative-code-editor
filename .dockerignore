@@ -5,6 +5,7 @@
 !frontend/src/**
 !frontend/server.mjs
 !frontend/accounts.mjs
+!frontend/board.mjs
 !frontend/reviews.mjs
 !frontend/timeline.mjs
 !frontend/calls.mjs

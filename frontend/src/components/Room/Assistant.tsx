@@ -1,3 +1,4 @@
+import { ModelLibrary, useRoomModels } from './ModelLibrary'
 import { useEffect, useRef, useState } from 'react'
 import { Cpu, Plug, Send, Unplug } from 'lucide-react'
 import { localModel, chatApi, discover } from '../../services/inference'
@@ -8,8 +9,29 @@ type AI=ReturnType<typeof useAssistant>
 type Session=ReturnType<typeof useSession>
 type Catalog=Awaited<ReturnType<typeof discover>>
 
-function Connect({ai,installed}:{ai:AI;installed:boolean}) {
-  const [mode,setMode]=useState(installed?'installed':'local')
+function BrowserCache(){
+  const [confirm,ask]=useState(false)
+  const [notice,notify]=useState('')
+  const remove=async()=>{
+    try {
+      const cache=await caches.open('transformers-cache')
+      const keys=(await cache.keys()).filter(key=>key.url.startsWith('https://huggingface.co/onnx-community/Qwen3.5-0.8B-Text-ONNX/'))
+      await Promise.all(keys.map(key=>cache.delete(key)))
+      notify(keys.length?'Browser Qwen cache removed.':'No cached Qwen files found.')
+    } catch { notify('Could not access this site’s browser cache.') }
+    ask(false)
+  }
+  return <>
+    {confirm?<><p>Remove the cached browser Qwen files from this site on this device?</p>
+      <div className="flex gap-3"><button className="tool" type="button" onClick={()=>void remove()}>Confirm removal</button>
+        <button className="link" type="button" onClick={()=>ask(false)}>Cancel</button></div></>:
+      <button type="button" className="link" onClick={()=>ask(true)}>Remove browser Qwen cache</button>}
+    {notice && <p role="status">{notice}</p>}
+  </>
+}
+
+function Connect({ai,library}:{ai:AI;library:ReturnType<typeof useRoomModels>}) {
+  const [mode,setMode]=useState('library')
   const [busy,setBusy]=useState(false)
   const [progress,setProgress]=useState('')
   const [error,setError]=useState('')
@@ -19,24 +41,12 @@ function Connect({ai,installed}:{ai:AI;installed:boolean}) {
   const chosen=catalog?.tools.find(t=>t.name===tool)
   useEffect(()=>()=>{loading.current?.close()},[])
   async function start(data:FormData) {
+    if(mode==='library') return
     setBusy(true)
     setError('')
     const value=(key:string)=>String(data.get(key) || '').trim()
     try {
-      if(mode==='installed') {
-        const controller=new AbortController()
-        ai.connect({
-          label:'Installed Qwen 3.5 · 9B',
-          close:()=>controller.abort(),
-          async generate(instruction,input,limit) {
-            const response=await fetch('/api/v1/local-model',{method:'POST',headers:{'Content-Type':'application/json'},
-              signal:controller.signal,body:JSON.stringify({instruction,input,limit,consent:true})})
-            const data=await response.json()
-            if(!response.ok) throw Error(data.message)
-            return data.text
-          }
-        })
-      } else if(mode==='local'){
+      if(mode==='local'){
         setProgress('Preparing local model…')
         const engine=localModel(setProgress)
         loading.current=engine
@@ -61,19 +71,16 @@ function Connect({ai,installed}:{ai:AI;installed:boolean}) {
     <label>AI connection<select value={mode} disabled={busy} onChange={e=>{
       setMode(e.target.value);setError('');catalog?.close();setCatalog(undefined)
     }}>
-      {installed && <option value="installed">Installed Qwen 3.5 · 9B</option>}
+      <option value="library">Local model library</option>
       <option value="local">Browser · Qwen 3.5 · 0.8B</option><option value="mcp">MCP server</option><option value="api">AI API endpoint</option>
     </select></label>
-    {mode==='installed'?<>
-      <strong>Use the model on this computer</strong>
-      <p>No download. On your first request, CodeCollab starts the installed llama.cpp server on loopback and loads Qwen 3.5. It stops after three idle minutes.</p>
-      <button className="primary">Allow installed Qwen for this room</button>
-    </>:mode==='local'?<>
+    {mode==='library'?<ModelLibrary library={library} connect={ai.connect} lock={setBusy}/>:mode==='local'?<>
       <div className="flex gap-2 items-center font-semibold"><Cpu size={18}/>Qwen 3.5 · 0.8B</div>
       <p>Runs in this browser. The first download from Hugging Face is about 570 MB and may be cached. WebGPU is preferred. CPU mode can be slow.</p>
-      <p>Only questions and files you choose are processed. Replies stay private until shared. Clear site data to remove cached weights.</p>
+      <p>Only questions and files you choose are processed. Replies stay private until shared.</p>
       {busy?<><p role="status">{progress}</p><button type="button" className="tool" onClick={()=>loading.current?.close()}>Cancel download</button></>:
         <button className="primary">Allow download and use in this room</button>}
+      {!busy && <BrowserCache/>}
     </>:<>
       <p>Use a trusted HTTPS or localhost endpoint that accepts browser requests. Keys stay in memory and go directly to this endpoint.</p>
       {!catalog?<fieldset key={mode} className="ai-form">
@@ -101,6 +108,7 @@ function Connect({ai,installed}:{ai:AI;installed:boolean}) {
 }
 
 export function Assistant({ai,session,shared}:{ai:AI;session:Session;shared:()=>void}) {
+  const library=useRoomModels(session.installed)
   const [question,setQuestion]=useState('')
   const [include,setInclude]=useState(false)
   const [busy,setBusy]=useState(false)
@@ -122,9 +130,9 @@ export function Assistant({ai,session,shared}:{ai:AI;session:Session;shared:()=>
     finally {setBusy(false)}
   }
   return <div className="p-4 text-sm overflow-y-auto">
-    {!ai.provider?<Connect ai={ai} installed={session.installed}/>:<div className="ai-form">
+    {!ai.provider?<Connect ai={ai} library={library}/>:<div className="ai-form">
       <div className="flex items-center gap-2"><Plug size={15}/><span className="flex-1 truncate">{ai.provider.label}</span>
-        <button className="icon" title="Disconnect AI" onClick={()=>{ai.connect();setQuestion('');setAsked('');setAnswer('');setError('')}}><Unplug size={16}/></button>
+        <button className="tool" title="Disconnect AI" onClick={()=>{ai.connect();setQuestion('');setAsked('');setAnswer('');setError('')}}><Unplug size={16}/>Change model</button>
       </div>
       <div className="flex flex-wrap gap-1">{['Explain this file','Find potential bugs','Suggest tests'].map(text=>
         <button key={text} className="tool" onClick={()=>setQuestion(text)}>{text}</button>)}</div>

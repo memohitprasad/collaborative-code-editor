@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { configureAccounts } from './accounts.mjs'
 import { attachCall } from './calls.mjs'
+import { boards } from './board.mjs'
 import { reviews } from './reviews.mjs'
 import { timeline } from './timeline.mjs'
 import { installedModel } from './installed.mjs'
@@ -73,6 +74,7 @@ const { user, roleFor, tokenOf } = configureAccounts(app, db, wss, origin)
 const host = process.env.HOST || '127.0.0.1'
 const installed = installedModel(app,data,host,origin)
 const history = timeline(app, db, user, roleFor)
+const board = boards(db)
 const review = reviews(db, save, history)
 let created = 0
 setInterval(() => { created = 0 }, 60000).unref()
@@ -163,6 +165,7 @@ server.on('upgrade', (req, socket, head) => {
     const handleCall = attachCall(room, ws, broadcast)
     const presence = () => broadcast({ type: 'users', users: [...room.peers].map(p => p.name) })
     ws.send(JSON.stringify({ type: 'welcome', installed, name: ws.name, files: room.files, role: ws.role,
+      board:board.list(code), boardUsers:[...room.peers].filter(p=>p.onBoard).map(p=>p.name),
       reviews: review.list(code), reviewName: account && roleFor(code, null) !== 'editor' ? '@'+account.username : ws.name }))
     ws.send(Y.encodeStateAsUpdate(room.doc))
     presence()
@@ -170,6 +173,7 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('pong', () => { ws.alive = true })
     ws.on('close', () => {
       room.peers.delete(ws)
+      if(ws.onBoard) broadcast({type:'board-users',names:[...room.peers].filter(p=>p.onBoard).map(p=>p.name)})
       if (room.peers.size) presence()
       else {
         room.doc.destroy()
@@ -213,6 +217,7 @@ server.on('upgrade', (req, socket, head) => {
         }
         if (bytes.length > 32768) return ws.close(1009)
         const msg = JSON.parse(bytes.toString())
+        if (msg.type === 'board') return board.handle(room,ws,msg,broadcast)
         if (msg.type === 'review') return review.handle(room, ws, msg, broadcast)
         if (['signal','call-list','join-call','leave-call','media'].includes(msg.type)) return handleCall(msg)
         if (msg.type==='assistant' && typeof msg.message==='string' && msg.message.trim()) {

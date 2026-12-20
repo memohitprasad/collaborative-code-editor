@@ -1,3 +1,4 @@
+import type { BoardItem } from '../components/Room/Board'
 import type { Thread } from './useReviews'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyUpdate, Doc, encodeStateAsUpdate } from 'yjs'
@@ -19,6 +20,8 @@ export function useSession(code: string) {
   const current = useRef('')
   current.current = file?.id
   useEffect(()=>{ setCursors(new Map()) },[file?.id])
+  const [board,setBoard] = useState<BoardItem[]>([])
+  const [boardUsers,setBoardUsers] = useState<string[]>([])
   const [threads,setThreads] = useState<Thread[]>([])
   const [reviewName,setReviewName] = useState('')
   const [recipients,setRecipients] = useState<string[]>([])
@@ -79,6 +82,8 @@ export function useSession(code: string) {
         switch (msg.type) {
           case 'welcome':
             setInstalled(msg.installed)
+            setBoard(msg.board || [])
+            setBoardUsers(msg.boardUsers || [])
             setThreads(msg.reviews ?? [])
             setReviewName(msg.reviewName)
             setUsername(msg.name)
@@ -93,6 +98,13 @@ export function useSession(code: string) {
           case 'files':
             setFiles(msg.files)
             setThreads(prev=>prev.filter(t=>msg.files.some((f:ProjectFile)=>f.id===t.file)))
+            break
+          case 'board-users': setBoardUsers(msg.names); break
+          case 'board-delete': setBoard(prev=>prev.filter(item=>item.id!==msg.id)); break
+          case 'board-item':
+            setBoard(prev=>prev.some(item=>item.id===msg.item.id)?
+              prev.map(item=>item.id===msg.item.id?msg.item:item):[...prev,msg.item])
+            if(msg.finish) events.current.dispatchEvent(new CustomEvent('message',{detail:{type:'board-preview',author:msg.finish}}))
             break
           case 'review':
             setThreads(prev=>[msg.thread,...prev.filter(t=>t.id!==msg.thread.id && t.id!==msg.removed)])
@@ -136,5 +148,5 @@ export function useSession(code: string) {
   }, [code, doc])
 
   const users = names.map(username => ({ username, color: getUserColor(username) }))
-  return { threads, reviewName, recipients, installed, events:events.current, connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
+  return { board, boardUsers, threads, reviewName, recipients, installed, events:events.current, connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
 }

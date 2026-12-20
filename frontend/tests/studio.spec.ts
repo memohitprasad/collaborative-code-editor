@@ -94,6 +94,29 @@ test('opt-in AI, API chat, translation and MCP tool selection',async({page,brows
 
 test.use({launchOptions:{args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--mute-audio']}})
 test.describe('peer calls',()=>{
+  test('audio-only call continues through a round trip to the board',async({page,browser})=>{
+    const peer=await browser.newPage()
+    await peer.goto(await start(page))
+    for(const p of [page,peer]){
+      await p.getByRole('button',{name:/^Call/}).click()
+      await button(p,'Join with audio').click()
+      await expect(button(p,'Leave call')).toBeVisible()
+    }
+    const track=()=>page.locator('video').evaluateAll(nodes=>{
+      const video=nodes.find(v=>!(v as HTMLVideoElement).muted) as HTMLVideoElement|undefined
+      const audio=(video?.srcObject as MediaStream|undefined)?.getAudioTracks()[0]
+      return audio?.readyState==='live'?audio.id:''
+    })
+    await expect.poll(track,{timeout:12000}).not.toBe('')
+    const before=await track()
+    await button(page,'Collaboration board').click()
+    await expect(page.getByLabel('Drawing canvas')).toBeVisible()
+    await button(page,'Workspace').click()
+    expect(await track()).toBe(before)
+    await button(page,'Leave call').click()
+    await peer.close()
+  })
+
   test('two browsers exchange live video and audio and release tracks',async({page,browser})=>{
     const other=await browser.newPage()
     await other.goto(await start(page))
@@ -109,6 +132,21 @@ test.describe('peer calls',()=>{
         return !video.muted && video.videoWidth>0 && video.currentTime>0 &&
           (video.srcObject as MediaStream)?.getAudioTracks().some(t=>t.readyState==='live')
       })),{timeout:15000}).toBeTruthy()
+    }
+    for (const p of [page,other]) await button(p,'Collaboration board').click()
+    await button(page,'Sticky note').click()
+    await page.getByLabel('Drawing canvas').click()
+    await page.getByLabel('Note text').fill('Map the checkout flow')
+    await button(page,'Add note').click()
+    await expect(other.getByText('Map the checkout flow')).toBeVisible()
+    await button(page,'Workspace').click()
+    await expect(other.getByLabel('Drawing canvas')).toBeVisible()
+    for (const p of [page,other]){
+      await expect(button(p,'Leave call')).toBeVisible()
+      await expect(p.locator('video')).toHaveCount(2)
+      expect(await p.locator('video').evaluateAll(nodes=>nodes.every(node=>
+        (node as HTMLVideoElement).srcObject && ((node as HTMLVideoElement).srcObject as MediaStream)
+          .getAudioTracks()[0].readyState==='live'))).toBe(true)
     }
     await page.getByTitle('Mute',{exact:true}).click()
     await expect(page.getByTitle('Unmute')).toBeVisible()
@@ -126,7 +164,13 @@ if(process.env.CC_TEST_INSTALLED==='1') test('installed Qwen answers a sample an
   const peer=await browser.newPage()
   await peer.goto(await start(page))
   await button(page,'Assistant').click()
-  await button(page,'Allow installed Qwen for this room').click()
+  await expect(page.getByLabel('Selected model')).toContainText('Qwen')
+  await button(page,'Remove model').click()
+  await button(page,'Confirm removal').click()
+  await expect(page.getByLabel('Selected model')).toHaveCount(0)
+  await button(page,'Scan configured folder').click()
+  await expect(page.getByLabel('Selected model')).toContainText('Qwen')
+  await button(page,'Allow and use model').click()
   await page.getByRole('textbox',{name:'Question',exact:true}).fill('What does console.log(6 * 7) print? Return only the number.')
   await button(page,'Ask assistant').click()
   await expect(page.locator('.answer')).toContainText('42',{timeout:170000})

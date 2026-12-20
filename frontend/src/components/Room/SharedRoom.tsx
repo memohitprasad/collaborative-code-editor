@@ -1,3 +1,5 @@
+import { Board } from './Board'
+import { PanelsTopLeft, Presentation } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { ReviewPanel } from './ReviewPanel'
 import { useReviews } from '../../hooks/useReviews'
@@ -25,6 +27,8 @@ export default function SharedRoom({ code }: { code: string }) {
   const { room, joinRoom, error } = useRoom()
   const session = useSession(room?.roomCode || '')
   const { run, result, running } = useLocalRun()
+  const [onBoard,setOnBoard]=useState(false)
+  const [assistantOpened,setAssistantOpened]=useState(false)
   const [panel,setPanel]=useState('')
   const review = useReviews(session,panel==='Review')
   const { setFilter, expand, startThread } = review
@@ -44,6 +48,13 @@ export default function SharedRoom({ code }: { code: string }) {
   const {account, open} = useWorkspace()
   const { doc, file, username, connected, send, users, role } = session
   const language = file?.language
+  function switchView(board:boolean) {
+    setOnBoard(board)
+    setPeople(false)
+    if(matchMedia('(max-width:960px)').matches) setPanel('')
+  }
+  useEffect(()=>{if(panel==='Assistant') setAssistantOpened(true)},[panel])
+  useEffect(()=>{if(connected) send({type:'board',action:'view',active:onBoard})},[onBoard,connected,send])
   useEffect(()=>{ setOutput(false) },[file?.id,language])
   useEffect(() => { void joinRoom(code) }, [code, joinRoom])
   const download = () => {
@@ -65,21 +76,28 @@ export default function SharedRoom({ code }: { code: string }) {
     <EditorHeader roomCode={code} roomName={room!.name} language={language} connected={connected}
       running={running} showChat={panel==='Chat'} onToggleChat={()=>toggle('Chat')}
       onLanguageChange={language => send({ type: 'language', language, file:file.id })}
-      onRun={() => { setOutput(true); run(doc.getText(file.id).toString()) }}
+      onRun={() => { switchView(false); setOutput(true); run(doc.getText(file.id).toString()) }}
       readOnly={role==='viewer'} canRun={language === 'javascript'} />
     <div className="studio-bar">
+      <div className="room-views">
+        <button aria-pressed={!onBoard} onClick={()=>switchView(false)}><PanelsTopLeft size={15}/>Workspace</button>
+        <button aria-label="Collaboration board" aria-pressed={onBoard} title={session.boardUsers.join(', ') || 'Collaboration board'}
+          onClick={()=>switchView(true)}><Presentation size={16}/>Board
+          {session.boardUsers.length>0 && <span className="review-count">{session.boardUsers.length}</span>}
+        </button>
+      </div>
       <button aria-pressed={panel==='Call'} onClick={()=>toggle('Call')} disabled={!connected}>
         <Video size={16}/>{call.id?'In call':'Call'} {call.members.length>0 && '('+call.members.length+')'}
       </button>
       {call.id && <button aria-label="Hang up" className="text-editor-red" onClick={call.leave}><PhoneOff size={16}/></button>}
       <button onClick={()=>showTimeline(true)} disabled={!connected}><History size={16}/>Timeline</button>
       <button aria-pressed={panel==='Assistant'} onClick={()=>toggle('Assistant')} disabled={!connected}><Sparkles size={16}/>Assistant</button>
-      <button aria-label="Review" aria-pressed={panel==='Review'} onClick={()=>toggle('Review')} disabled={!connected}>
+      <button aria-label="Review" aria-pressed={panel==='Review'} onClick={()=>{switchView(false);toggle('Review')}} disabled={!connected}>
         <MessageSquareCode size={16}/>Review
         {review.open.length>0 && <span className="review-count">{review.open.length}</span>}
         {review.mine.length>0 && <span className="text-editor-green">{review.mine.length} for you</span>}
       </button>
-      <span className="ml-auto hidden sm:inline muted text-xs">{connected?'Recent edits saved in timeline':'Offline · changes pending'}</span>
+      <span className="ml-auto hidden sm:inline muted text-xs">{!connected?'Offline · changes pending':onBoard?'Shared with this room':'Recent edits saved in timeline'}</span>
     </div>
     {timeline && <Timeline key={file.id} file={file} code={code} close={()=>showTimeline(false)}/>}
     {!connected && <div role="alert" className="bg-editor-yellow text-editor-bg text-center py-1">
@@ -87,14 +105,15 @@ export default function SharedRoom({ code }: { code: string }) {
     </div>}
     {session.notice && <button className="p-2 bg-editor-yellow text-editor-bg" onClick={()=>session.setNotice('')}>{session.notice} ×</button>}
     <div className="flex flex-1 min-h-0 relative">
-      <aside className={`bg-editor-sidebar border-r border-editor-border flex-col absolute left-0 inset-y-0 md:static z-10 ${people?'flex':'hidden md:flex'} w-60 max-w-full`}>
-        <Explorer session={session} close={()=>setPeople(false)}/>
+      <aside className={`bg-editor-sidebar border-r border-editor-border flex-col absolute left-0 inset-y-0 md:static z-10 ${people?'flex':onBoard?'hidden':'hidden md:flex'} w-60 max-w-full`}>
+        <Explorer session={session} close={()=>switchView(false)}/>
         <div className="overflow-auto border-t border-editor-border max-h-[40%]">
           <UserList users={users} currentUser={username} />
         </div>
         {role==='owner' && <div className="p-2"><Access code={code}/></div>}
       </aside>
-      <div className="flex flex-col min-w-0 flex-1">
+      {onBoard && <Board session={session} openFile={id=>{session.select(id);switchView(false)}}/>}
+      <div className={(onBoard?'hidden':'flex')+' flex-col min-w-0 flex-1'}>
         <div className="flex bg-editor-sidebar border-b border-editor-border overflow-x-auto shrink-0">
           {session.files.map(f=><button className="tab" key={f.id} aria-pressed={f.id===file.id} onClick={()=>session.select(f.id)}>{f.path}</button>)}
         </div>
@@ -109,7 +128,7 @@ export default function SharedRoom({ code }: { code: string }) {
           <button className="icon" aria-label="Close panel" onClick={()=>setPanel('')}><X size={16}/></button>
         </div>
         <div className={panel==='Call'?'dock-content':'hidden'}><CallPanel call={call}/></div>
-        <div className={panel==='Assistant'?'dock-content':'hidden'}><Assistant ai={ai} session={session} shared={()=>setPanel('Chat')}/></div>
+        {assistantOpened && <div className={panel==='Assistant'?'dock-content':'hidden'}><Assistant ai={ai} session={session} shared={()=>setPanel('Chat')}/></div>}
         {(panel==='Review' || review.draft) && <div className={panel==='Review'?'dock-content':'hidden'}>
           <ReviewPanel session={session} review={review} close={()=>setPanel('')}/>
         </div>}
@@ -120,8 +139,9 @@ export default function SharedRoom({ code }: { code: string }) {
       <Link className="text-editor-accent" to="/">← Leave room</Link>
       <button className="md:hidden" onClick={() => { setPanel(''); setPeople(!people) }}>Files & people</button>
       <span className="capitalize text-editor-green">{role}</span>
+      {onBoard?<span className="muted text-xs truncate">Board · {session.board.length} items · {session.boardUsers.length} viewing</span>:<>
       <span className="hidden sm:inline text-gray-400">{language === 'javascript' ? 'Run uses QuickJS in this browser' : 'Editing only · Download to run locally'}</span>
-      <button className="ml-auto text-editor-accent" onClick={download}>Download file</button>
+      <button className="ml-auto text-editor-accent" onClick={download}>Download file</button></>}
     </footer>
   </main>
 }

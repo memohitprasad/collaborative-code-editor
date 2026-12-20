@@ -43,6 +43,17 @@ Private rooms list member usernames for assignment, including offline members. O
 
 Reviews persist in SQLite. Renaming a file keeps its reviews and deleting it removes them. Earlier code can remain visible in a thread after an edit. Each room retains 80 threads with up to 12 replies each. At the limit, a new thread replaces the oldest closed thread by creation date. If all are open, resolve one first. Comments and replies allow 700 characters each. Selections and replacements allow 1,500 each.
 
+### Collaboration board
+
+In a room, choose **Board** beside **Workspace**. The view is yours to switch, so your teammates can keep coding. The number on Board shows how many people are there. Audio and video calls stay connected in either view. On small screens, switching can close the call panel to make space. Reopen **In call** for controls.
+
+- Drag with the pen, rectangle or arrow. Choose an ink color before drawing. The team sees a preview while you draw. Release to save.
+- Choose **Sticky note**, click a location and write up to 160 characters. Use **Select and move** to drag items. The eraser removes an item for everyone.
+- Choose a file in Workspace, switch to Board, then choose **Pin active file** and click a location. Click its label with **Select and move** to jump to the file. The link follows renames. A deleted file leaves a placeholder.
+- Use **+** and **−** to zoom and click the percentage to fit the board. Each room holds up to 300 items on one shared canvas. Remove an item to free space.
+
+Everyone in the room can see this board, including people outside the call. Owners and editors can draw and erase. Viewers can read and open pinned files. Completed items are stored in the room server's SQLite database separately from source code and revisions. Board editing pauses on disconnect. Do not place secrets on a shared board.
+
 ### Calls
 
 Click **Call** and choose audio or video. Allow the microphone and, for video, the camera. Mute or switch video in the call panel. Closing the panel keeps the call running. **Leave call** or the hang-up icon ends it. Up to six participants can join. Media travels over peer connections. The app stores no recordings. Calls can expose network addresses to other participants.
@@ -55,11 +66,23 @@ Choose a file, then **Timeline**. Drag the slider or play revisions at 0.5× to 
 
 SQLite retains up to 240 revisions and 8 MiB of compressed revision data per room. The viewer loads the latest two million characters per file at most. Renaming preserves the history. Deleting a file removes its replay history. Pre-upgrade files begin with the contents present at the first new edit.
 
+### Local model library
+
+Open **Assistant → Local model library**. No model is required to code or collaborate. Each participant can approve a different model. Model files selected on your device are never uploaded to the room server.
+
+1. **Choose files** opens local GGUF files without copying them. In browsers with **Choose folder**, grant access to a folder to list GGUF files at its top level. Subfolders are skipped. Selections last for the room session in this tab.
+2. **Download another model** accepts a direct HTTPS file link ending in `.gguf`. **Review download** shows the filename and host. Only **Confirm download** starts the transfer. The source and its redirect hosts can see your request. Choose a trusted model and check its license. Downloads go into this browser's private storage for this site. They can be evicted or cleared by the browser. If cross-origin downloads are blocked, save the file separately and use **Choose files**.
+3. Check the selected name, size and source. **Allow and use model** starts local inference. Approving a download alone leaves the model inactive. **Change model** disconnects AI and turns off translation. Choose and approve another model to continue. There is no automatic switch to cloud inference.
+4. Choose the trash icon and confirm. This deletes a library download from this site's browser storage. For files you picked, it drops the reference. For a previously installed native model, it hides the entry in this browser. Your original files stay on disk. **Scan configured folder** restores hidden entries.
+5. The browser engine uses a bundled WebAssembly runtime. Start with a small quantized chat or instruct model in a single GGUF v2 or v3 file. The header check does not guarantee runtime support. Hardware, available memory, browser features and model architecture matter. Multi-part weights and other formats are outside this picker. Use HTTPS or localhost.
+
+Local inference and room visibility are separate. Project files, reviews and board items still sync to the room server. An assistant reply stays in your tab unless you share it. Existing remote endpoints and MCP tools are optional connections and send requests directly to the selected service.
+
 ### Assistant and translation
 
-Connections are per room and tab. Keys are kept in memory and sent directly to the endpoint you enter. Disconnect using the unplug button. Leaving the room, reloading or losing the room connection clears the connection. No model is invoked by default.
+Connections are per room and tab. Keys are kept in memory and sent directly to the endpoint you enter. Disconnect using **Change model**. Leaving the room, reloading or losing the room connection clears the connection. No model is invoked by default.
 
-- **Installed Qwen 3.5** is available on a loopback-only server with no `PUBLIC_ORIGIN` and a local configuration. Put a file named `local-ai.json` inside the server's private data directory and restart. Use absolute paths to your trusted llama.cpp server and Qwen 3.5 GGUF file. Example for Windows with a compatible CUDA build of llama.cpp and an installed Qwen 3.5 9B model
+- **Native llama.cpp** is available on a loopback-only server with no `PUBLIC_ORIGIN` and a local configuration. Put a file named `local-ai.json` inside the server's private data directory and restart. Use absolute paths to your trusted llama.cpp server and preferred GGUF chat model. Example for Windows with a compatible CUDA build of llama.cpp and an installed Qwen 3.5 9B model
 
 ```json
 {
@@ -68,9 +91,11 @@ Connections are per room and tab. Keys are kept in memory and sent directly to t
 }
 ```
 
+  **Scan configured folder** checks the directory containing the configured model. You can specify a separate absolute `modelDir` in the JSON or use it in place of `model`. The IDE lists names and sizes from that directory only on request. Keep it limited to trusted files. Larger models such as the example above are best used through the installed native server.
+
   The first approved request starts a private process on a free loopback port. It stops after three idle minutes. Only one generation runs at a time. Do not expose this configuration through a reverse proxy. Keep the executable, weights and configuration outside source control.
 
-- **Browser Qwen 3.5** uses an optional 0.8B model. Allow download and use to fetch roughly 570 MB of model data from Hugging Face on first use. The browser may cache weights. The application serves the inference worker and WebAssembly runtime. WebGPU is preferred. CPU fallback may be slow. Clear the site's storage to remove browser caches.
+- **Browser Qwen 3.5** uses an optional 0.8B model. Allow download and use to fetch roughly 570 MB of model data from Hugging Face on first use. The browser may cache weights. The application serves the inference worker and WebAssembly runtime. WebGPU is preferred. CPU fallback may be slow. Use **Remove browser Qwen cache** in this option to remove its cached files.
 - **AI API endpoint** accepts the full Chat Completions URL, model ID and optional bearer token. Use an endpoint that supports browser CORS, JSON replies and non-streaming requests.
 - **MCP server** accepts a Streamable HTTP URL and optional bearer token. Choose the handshake option for older servers. List tools and select a trusted text-generation tool and its string prompt argument. Only that argument is supplied. Tools requiring other parameters, stdio servers and OAuth flows need a separate adapter. The server must allow CORS and any required MCP headers, including exposing session IDs for legacy connections. Only choose tools you trust to run without side effects.
 
@@ -139,6 +164,6 @@ npx playwright install chromium
 npm test
 ```
 
-The default suite uses simulated camera and microphone streams, mock AI responses and no model downloads. To additionally test an installed local Qwen configuration with sample text, set `CC_TEST_INSTALLED=1` before testing.
+The default suite uses simulated camera and microphone streams, mock endpoints, a tiny generated test model for browser inference and no external model downloads. To additionally test an installed local Qwen configuration with sample text, set `CC_TEST_INSTALLED=1` before testing.
 
 With Chrome already installed, skip the browser installation and use `$env:BROWSER_CHANNEL='chrome'; npm.cmd test` in PowerShell.

@@ -17,6 +17,13 @@ Register to create private rooms and add teammates as editors or viewers. The pa
 
 **[Read the deployment guide](DEPLOY.md)** for persistent storage, HTTPS, team access, limits and browser tests. Use the root Dockerfile or `docker compose -f compose.standalone.yml up -d --build`.
 
+## Phase 4 additions
+
+- **Assistant → Local model library** lets you pick compatible single-file GGUF chat models, choose a folder in supported browsers, or approve a direct HTTPS download. Select **Allow and use model** to start. Each person chooses their own model. AI remains optional. [Model setup and removal](DEPLOY.md#local-model-library)
+- **Workspace ↔ Board** switches between coding and a shared design surface during a call or at any time. Sketch, connect ideas with arrows, leave notes and pin code files. Your teammates can stay in the editor. [Using the board](DEPLOY.md#collaboration-board)
+
+The standalone app still uses the room server for collaboration and storage. Local AI keeps model inference on your device when you select a local model. The design preview, fully offline IDE and strict network isolation remain planned work.
+
 ## Phase 3 team review
 
 Select code and press **Ctrl+Alt+M** or choose **Review → New thread**. Leave a comment, suggest a replacement or hand the thread to a teammate. In private rooms, offline teammates can find their assignments under **My private rooms**. Editors can review changes before applying them to everyone's copy. [Read the review guide](DEPLOY.md#team-review).

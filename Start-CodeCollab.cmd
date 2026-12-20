@@ -1,7 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0frontend"
-if not exist node_modules\vite\package.json (
+if not exist node_modules\@wllama\wllama\package.json (
+  set ONNXRUNTIME_NODE_INSTALL=skip
   call npm.cmd ci
   if errorlevel 1 goto failed
 )
