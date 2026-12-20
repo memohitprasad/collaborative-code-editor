@@ -29,6 +29,43 @@ The default address is local to your computer. Test with two browser windows. Af
 
 Role changes apply to open sessions. Revoking access disconnects the user. Copies they already obtained remain with them. Guest rooms and rooms created before this update remain editable by anyone with the code. To move existing work into a private room, create one and copy the files.
 
+## Room tools
+
+### Calls
+
+Click **Call** and choose audio or video. Allow the microphone and, for video, the camera. Mute or switch video in the call panel. Closing the panel keeps the call running. **Leave call** or the hang-up icon ends it. Up to six participants can join. Media travels over peer connections. The app stores no recordings. Calls can expose network addresses to other participants.
+
+Local testing works on loopback. For remote users serve HTTPS and configure the server environment variable `ICE_SERVERS` with a JSON array of RTCIceServer objects. The default is an empty array. Use STUN for address discovery and TURN for networks that block direct connections. Provide your own relay credentials. The array is visible to call participants, so use limited, expiring credentials. For Compose, pass this variable into the service. Test from separate networks before relying on calls.
+
+### Timeline
+
+Choose a file, then **Timeline**. Drag the slider or play revisions at 0.5× to 4×. **Save copy** downloads the displayed revision as text without editing the room. Reopen to refresh. The timeline is available to everyone with room access, including viewers. Changes from one person are grouped into short typing bursts. Earlier contents, including text removed from the live file, can remain visible in revisions. Avoid pasting secrets.
+
+SQLite retains up to 240 revisions and 8 MiB of compressed revision data per room. The viewer loads the latest two million characters per file at most. Renaming preserves the history. Deleting a file removes its replay history. Pre-upgrade files begin with the contents present at the first new edit.
+
+### Assistant and translation
+
+Connections are per room and tab. Keys are kept in memory and sent directly to the endpoint you enter. Disconnect using the unplug button. Leaving the room, reloading or losing the room connection clears the connection. No model is invoked by default.
+
+- **Installed Qwen 3.5** is available on a loopback-only server with no `PUBLIC_ORIGIN` and a local configuration. Put a file named `local-ai.json` inside the server's private data directory and restart. Use absolute paths to your trusted llama.cpp server and Qwen 3.5 GGUF file. Example for Windows with a compatible CUDA build of llama.cpp and an installed Qwen 3.5 9B model
+
+```json
+{
+  "server": "C:/local-ai/bin/llama-server.exe",
+  "model": "C:/local-ai/models/Qwen3.5-9B-Q4_K_M.gguf"
+}
+```
+
+  The first approved request starts a private process on a free loopback port. It stops after three idle minutes. Only one generation runs at a time. Do not expose this configuration through a reverse proxy. Keep the executable, weights and configuration outside source control.
+
+- **Browser Qwen 3.5** uses an optional 0.8B model. Allow download and use to fetch roughly 570 MB of model data from Hugging Face on first use. The browser may cache weights. The application serves the inference worker and WebAssembly runtime. WebGPU is preferred. CPU fallback may be slow. Clear the site's storage to remove browser caches.
+- **AI API endpoint** accepts the full Chat Completions URL, model ID and optional bearer token. Use an endpoint that supports browser CORS, JSON replies and non-streaming requests.
+- **MCP server** accepts a Streamable HTTP URL and optional bearer token. Choose the handshake option for older servers. List tools and select a trusted text-generation tool and its string prompt argument. Only that argument is supplied. Tools requiring other parameters, stdio servers and OAuth flows need a separate adapter. The server must allow CORS and any required MCP headers, including exposing session IDs for legacy connections. Only choose tools you trust to run without side effects.
+
+Remote connections require HTTPS except for localhost. The question is sent to the selected service when you ask. **Include file** adds up to 6,000 characters. Replies remain private unless you choose to share the question and reply. Review generated code before use.
+
+Choose a target language in **Chat** to send new incoming messages to the selected model for automatic translation. Obtain teammates' permission before using external services. Shared AI answers and earlier messages are excluded. Originals remain visible. Select **Original only** to turn translation off.
+
 ## Deploy a single instance
 
 Use a tagged checkout or extract the CodeCollab ZIP from [GitHub Releases](https://github.com/memohitprasad/collaborative-code-editor/releases). Choose a long-running host with WebSocket support and persistent disk. A static site host cannot run the server.
@@ -89,5 +126,7 @@ npm run build
 npx playwright install chromium
 npm test
 ```
+
+The default suite uses simulated camera and microphone streams, mock AI responses and no model downloads. To additionally test an installed local Qwen configuration with sample text, set `CC_TEST_INSTALLED=1` before testing.
 
 With Chrome already installed, skip the browser installation and use `$env:BROWSER_CHANNEL='chrome'; npm.cmd test` in PowerShell.

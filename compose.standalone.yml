@@ -5,6 +5,7 @@ services:
     ports:
       - "127.0.0.1:3190:3190"
     environment:
+      ICE_SERVERS: ${ICE_SERVERS:-[]}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
     volumes:
       - rooms:/data

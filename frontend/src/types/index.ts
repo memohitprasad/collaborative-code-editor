@@ -53,6 +53,8 @@ export interface CursorPositionMessage {
 }
 
 export interface ChatMessage {
+  id?: string;
+  assistant?: boolean;
   roomCode: string;
   username: string;
   message: string;

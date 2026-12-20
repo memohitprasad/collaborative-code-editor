@@ -7,6 +7,7 @@ export type ProjectFile = { id: string; path: string; language: Language }
 export type Role = 'owner'|'editor'|'viewer'
 export function useSession(code: string) {
   const [doc] = useState(() => new Doc())
+  const [installed,setInstalled] = useState(false)
   const [username, setUsername] = useState('')
   const [files,setFiles] = useState<ProjectFile[]>([])
   const [selected,select] = useState('')
@@ -23,6 +24,7 @@ export function useSession(code: string) {
   const [connected, setConnected] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
+  const events = useRef(new EventTarget())
   const socket = useRef<WebSocket>()
   const send = useCallback((data: object) => {
     if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(data))
@@ -72,6 +74,7 @@ export function useSession(code: string) {
         const msg = JSON.parse(e.data)
         switch (msg.type) {
           case 'welcome':
+            setInstalled(msg.installed)
             setUsername(msg.name)
             setFiles(msg.files)
             setRole(msg.role)
@@ -89,6 +92,8 @@ export function useSession(code: string) {
           case 'users':
             setNames(msg.users)
             setCursors(prev => new Map([...prev].filter(([user]) => msg.users.includes(user))))
+            break
+          default: events.current.dispatchEvent(new CustomEvent('message',{detail:msg}))
         }
       }
       ws.onclose = event => {
@@ -117,5 +122,5 @@ export function useSession(code: string) {
   }, [code, doc])
 
   const users = names.map(username => ({ username, color: getUserColor(username) }))
-  return { connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
+  return { installed, events:events.current, connected, ready, error, username, users, messages, files, file, select, role, notice, setNotice, denied, doc, cursors, send, onCursor }
 }

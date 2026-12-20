@@ -17,6 +17,12 @@ Register to create private rooms and add teammates as editors or viewers. The pa
 
 **[Read the deployment guide](DEPLOY.md)** for persistent storage, HTTPS, team access, limits and browser tests. Use the root Dockerfile or `docker compose -f compose.standalone.yml up -d --build`.
 
+## Phase 2 room tools
+
+Use **Call** to join with audio or video, **Timeline** to replay saved edits, and **Assistant** to choose a local model, MCP tool or chat endpoint. AI is off until you allow a connection. You can optionally include the current file and share a reply in chat. After connecting, select a target language in **Chat** to translate new incoming messages.
+
+See [the room tools guide](DEPLOY.md#room-tools) for local inference setup, consent, history retention and WebRTC network configuration.
+
 ## Original Spring deployment
 
 The following sections describe the separate Spring, STOMP, Redis and Kafka stack. The original Compose and Kubernetes definitions target that stack. Set `VITE_BACKEND=spring` when building its frontend. The standalone and Spring versions use different WebSocket protocols and storage. The Spring stack has not been verified as part of the standalone build.

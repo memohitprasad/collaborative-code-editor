@@ -4,6 +4,9 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { configureAccounts } from './accounts.mjs'
+import { attachCall } from './calls.mjs'
+import { timeline } from './timeline.mjs'
+import { installedModel } from './installed.mjs'
 import express from 'express'
 import { WebSocketServer, WebSocket } from 'ws'
 import * as Y from 'yjs'
@@ -66,6 +69,9 @@ app.use(express.json({ limit: '270kb' }))
 app.get('/healthz', (_, res) => res.json({ status: 'ok' }))
 
 const { user, roleFor, tokenOf } = configureAccounts(app, db, wss, origin)
+const host = process.env.HOST || '127.0.0.1'
+const installed = installedModel(app,data,host,origin)
+const history = timeline(app, db, user, roleFor)
 let created = 0
 setInterval(() => { created = 0 }, 60000).unref()
 app.post('/api/v1/rooms', (req, res) => {
@@ -152,8 +158,9 @@ server.on('upgrade', (req, socket, head) => {
         else if (peer !== except && peer.readyState === WebSocket.OPEN) peer.send(payload)
       }
     }
+    const handleCall = attachCall(room, ws, broadcast)
     const presence = () => broadcast({ type: 'users', users: [...room.peers].map(p => p.name) })
-    ws.send(JSON.stringify({ type: 'welcome', name: ws.name, files: room.files, role: ws.role }))
+    ws.send(JSON.stringify({ type: 'welcome', installed, name: ws.name, files: room.files, role: ws.role }))
     ws.send(Y.encodeStateAsUpdate(room.doc))
     presence()
     ws.alive = true
@@ -177,6 +184,7 @@ server.on('upgrade', (req, socket, head) => {
           if (ws.role === 'viewer') return ws.close(4003, 'Read-only access.')
           // Commit before forwarding. Restore the last good state if validation or storage fails.
           const previous = Y.encodeStateAsUpdate(room.doc)
+          const priorText = new Map(room.files.map(f => [f.id,room.doc.getText(f.id).toString()]))
           try {
             Y.applyUpdate(room.doc, new Uint8Array(bytes))
             const snapshot = Y.encodeStateAsUpdate(room.doc)
@@ -186,8 +194,12 @@ server.on('upgrade', (req, socket, head) => {
               if (text.length > 262144 || (text.length && !room.files.some(f => f.id === key)) ||
                   text.toDelta().some(op => typeof op.insert !== 'string')) throw new Error('Invalid file')
             }
+            db.exec('BEGIN')
             save.run(snapshot, code)
+            history.record(code,room,ws,priorText)
+            db.exec('COMMIT')
           } catch (error) {
+            if (db.isTransaction) db.exec('ROLLBACK')
             room.doc.destroy()
             room.doc = openDocument(previous, room.files)
             console.error('Document update rejected:', error.message)
@@ -196,10 +208,17 @@ server.on('upgrade', (req, socket, head) => {
           broadcast(bytes, ws)
           return
         }
-        if (bytes.length > 4096) return ws.close(1009)
+        if (bytes.length > 32768) return ws.close(1009)
         const msg = JSON.parse(bytes.toString())
+        if (['signal','call-list','join-call','leave-call','media'].includes(msg.type)) return handleCall(msg)
+        if (msg.type==='assistant' && typeof msg.message==='string' && msg.message.trim()) {
+          broadcast({type:'chat',id:randomUUID(),username:ws.name,message:msg.message.slice(0,9300),
+            assistant:true,roomCode:code,timestamp:new Date().toISOString()})
+          return
+        }
+        if (bytes.length > 4096) return ws.close(1009)
         if (msg.type === 'chat' && typeof msg.message === 'string' && msg.message.trim()) {
-          broadcast({ type: 'chat', username: ws.name, message: msg.message.trim().slice(0, 500),
+          broadcast({ type: 'chat', id:randomUUID(), username: ws.name, message: msg.message.trim().slice(0, 500),
             roomCode: code, timestamp: new Date().toISOString() })
         } else if (msg.type === 'cursor' && Number.isInteger(msg.offset) && msg.offset >= 0 && msg.offset <= 262144) {
           if (room.files.some(f => f.id === msg.file))
@@ -231,6 +250,7 @@ server.on('upgrade', (req, socket, head) => {
             try {
               text.delete(0, text.length)
               save.run(Y.encodeStateAsUpdate(room.doc), code)
+              history.remove.run(code,file.id)
               db.prepare('DELETE FROM files WHERE roomCode=? AND id=?').run(code, file.id)
               db.exec('COMMIT')
             } catch (error) {
@@ -263,6 +283,5 @@ setInterval(() => {
   }
 }, 25000).unref()
 
-const host = process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT || 3190)
 server.listen(port, host, () => console.log('CodeCollab listening at http://' + host + ':' + port))
