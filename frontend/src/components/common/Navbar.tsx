@@ -1,3 +1,4 @@
+import { Preferences } from '../../Workspace';
 import { Link } from 'react-router-dom';
 
 export function Navbar() {
@@ -11,18 +12,16 @@ export function Navbar() {
         <span className="font-bold text-lg font-mono">CodeCollab</span>
       </Link>
       <div className="flex items-center gap-4 text-sm text-gray-400">
+        <Preferences />
         <a
-          href="https://github.com/mhtpsd/collaborative-code-editor"
+          href="https://github.com/memohitprasad/collaborative-code-editor"
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-editor-accent transition-colors"
+          className="hidden md:inline hover:text-editor-accent transition-colors"
         >
           GitHub
         </a>
-        <a href="/swagger-ui.html" target="_blank" rel="noopener noreferrer"
-           className="hover:text-editor-accent transition-colors">
-          API Docs
-        </a>
+
       </div>
     </nav>
   );

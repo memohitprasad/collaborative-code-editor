@@ -25,7 +25,7 @@ export function OutputPanel({ result, running, onClose }: OutputPanelProps) {
               {isTimeout ? 'TIMEOUT' : isSuccess ? 'SUCCESS' : 'ERROR'}
             </span>
           )}
-          {result?.executionTimeMs && (
+          {result?.executionTimeMs !== undefined && (
             <span className="text-xs text-gray-500">{result.executionTimeMs}ms</span>
           )}
         </div>

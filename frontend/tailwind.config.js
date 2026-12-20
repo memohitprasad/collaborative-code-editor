@@ -9,14 +9,14 @@ export default {
     extend: {
       colors: {
         editor: {
-          bg: '#1e1e2e',
-          sidebar: '#181825',
-          border: '#313244',
-          text: '#cdd6f4',
-          accent: '#89b4fa',
-          green: '#a6e3a1',
-          red: '#f38ba8',
-          yellow: '#f9e2af',
+          bg: 'var(--bg)',
+          sidebar: 'var(--panel)',
+          border: 'var(--edge)',
+          text: 'var(--ink)',
+          accent: 'var(--accent)',
+          green: 'var(--good)',
+          red: 'var(--error)',
+          yellow: 'var(--warning)',
         }
       },
       fontFamily: {

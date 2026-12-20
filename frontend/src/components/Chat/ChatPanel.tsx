@@ -54,7 +54,7 @@ export function ChatPanel({ messages, username, onSendMessage }: ChatPanelProps)
             onChange={(e) => setInput(e.target.value)}
             placeholder="Message..."
             maxLength={500}
-            className="flex-1 bg-editor-bg border border-editor-border rounded px-2 py-1 text-sm text-editor-text focus:outline-none focus:border-editor-accent"
+            className="flex-1 min-w-0 bg-editor-bg border border-editor-border rounded px-2 py-1 text-sm text-editor-text focus:outline-none focus:border-editor-accent"
           />
           <button
             type="submit"

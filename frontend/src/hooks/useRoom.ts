@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState, useCallback } from 'react';
 import { roomApi } from '../services/api';
 import type { Room, CreateRoomRequest, CreateRoomResponse } from '../types';
@@ -14,7 +15,7 @@ export function useRoom() {
       const response = await roomApi.create(request);
       return response;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to create room';
+      const msg = isAxiosError(err) && err.response?.data?.message || (err instanceof Error ? err.message : 'Failed to create room');
       setError(msg);
       return null;
     } finally {
@@ -30,7 +31,7 @@ export function useRoom() {
       setRoom(roomInfo);
       return roomInfo;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Room not found';
+      const msg = isAxiosError(err) && err.response?.data?.message || (err instanceof Error ? err.message : 'Room not found');
       setError(msg);
       return null;
     } finally {

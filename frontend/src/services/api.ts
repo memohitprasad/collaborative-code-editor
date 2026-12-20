@@ -4,6 +4,7 @@ import type { CreateRoomRequest, CreateRoomResponse, Room, ExecutionRequest, Exe
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
 const api = axios.create({
+  timeout: 12000,
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
@@ -20,7 +21,7 @@ api.interceptors.response.use(
 
 export const roomApi = {
   create: (request: CreateRoomRequest): Promise<CreateRoomResponse> =>
-    api.post('/rooms', request).then((r) => r.data),
+    api.post('/rooms', import.meta.env.VITE_BACKEND === 'spring' ? { ...request, language: request.language.toUpperCase() } : request).then((r) => r.data),
 
   getInfo: (roomCode: string): Promise<Room> =>
     api.get(`/rooms/${roomCode}`).then((r) => r.data),

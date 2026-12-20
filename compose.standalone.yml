@@ -1,0 +1,12 @@
+services:
+  codecollab:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3190:3190"
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    volumes:
+      - rooms:/data
+volumes:
+  rooms:

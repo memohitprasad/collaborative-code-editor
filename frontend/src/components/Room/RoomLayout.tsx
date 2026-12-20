@@ -11,12 +11,12 @@ import { useCodeExecution } from '../../hooks/useCodeExecution';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { getUserColor } from '../../utils/colors';
 import type { ChatMessage, User, Language } from '../../types';
-import { v4 as uuidv4 } from 'uuid';
+
 
 function getOrCreateUsername(): string {
   let username = sessionStorage.getItem('username');
   if (!username) {
-    username = 'user-' + uuidv4().slice(0, 6);
+    username = 'user-' + Math.random().toString(36).slice(2, 8);
     sessionStorage.setItem('username', username);
   }
   return username;

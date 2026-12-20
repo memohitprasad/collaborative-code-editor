@@ -23,7 +23,7 @@ export function ChatMessageItem({ message, isOwn }: ChatMessageProps) {
           {message.username}
         </span>
       )}
-      <div className={`max-w-[90%] px-3 py-2 rounded-lg text-sm ${
+      <div className={`max-w-[90%] break-words px-3 py-2 rounded-lg text-sm ${
         isOwn
           ? 'bg-editor-accent text-editor-bg'
           : 'bg-editor-border text-editor-text'

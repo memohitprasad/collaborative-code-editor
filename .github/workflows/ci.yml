@@ -8,7 +8,7 @@ on:
 
 env:
   JAVA_VERSION: '17'
-  NODE_VERSION: '20'
+  NODE_VERSION: '24'
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
@@ -65,6 +65,16 @@ jobs:
       - name: Build
         working-directory: ./frontend
         run: npm run build
+
+      - name: Check standalone editor
+        working-directory: ./frontend
+        run: |
+          npm run lint
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Build standalone container
+        run: docker build -t codecollab:ci .
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

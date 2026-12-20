@@ -1,8 +1,27 @@
 # CodeCollab — Real-Time Collaborative Code Editor
 
-A production-grade real-time collaborative code editor built with Spring Boot, React, Monaco Editor, WebSockets (STOMP/SockJS), Redis Pub/Sub, and Apache Kafka. Multiple users can edit code simultaneously with live cursor tracking, in-room chat, and sandboxed code execution.
+## Run the standalone editor
 
-[![CI](https://github.com/mhtpsd/collaborative-code-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/mhtpsd/collaborative-code-editor/actions/workflows/ci.yml)
+Use Node.js 24 or newer. On Windows, double-click **Start-CodeCollab.cmd**. On other platforms, run these commands from the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run build
+npm start
+```
+
+Open [CodeCollab](http://127.0.0.1:3190), create a room and open the room URL in a second tab. The default build uses React, Monaco, Yjs, WebSockets and SQLite. It supports live collaboration across multiple files in six languages and JavaScript execution in the browser.
+
+Register to create private rooms and add teammates as editors or viewers. The palette button changes the workspace and code colors. Open rooms still work without accounts. See [the project walkthrough](DEPLOY.md#create-your-first-project).
+
+**[Read the deployment guide](DEPLOY.md)** for persistent storage, HTTPS, team access, limits and browser tests. Use the root Dockerfile or `docker compose -f compose.standalone.yml up -d --build`.
+
+## Original Spring deployment
+
+The following sections describe the separate Spring, STOMP, Redis and Kafka stack. The original Compose and Kubernetes definitions target that stack. Set `VITE_BACKEND=spring` when building its frontend. The standalone and Spring versions use different WebSocket protocols and storage. The Spring stack has not been verified as part of the standalone build.
+
+[![CI](https://github.com/memohitprasad/collaborative-code-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/memohitprasad/collaborative-code-editor/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2-6DB33F?style=flat-square&logo=spring-boot&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
@@ -166,7 +185,7 @@ collaborative-code-editor/
 
 ```bash
 # Clone
-git clone https://github.com/mhtpsd/collaborative-code-editor.git
+git clone https://github.com/memohitprasad/collaborative-code-editor.git
 cd collaborative-code-editor
 
 # Start the full stack
@@ -194,7 +213,7 @@ cd backend
 ```bash
 cd frontend
 npm install
-npm run dev   # http://localhost:5173
+VITE_BACKEND=spring npm run dev   # http://localhost:5173
 ```
 
 ---

@@ -39,3 +39,7 @@ docker-compose.override.yml
 logs/
 tmp/
 temp/
+
+frontend/data/
+frontend/test-results/
+frontend/playwright-report/
